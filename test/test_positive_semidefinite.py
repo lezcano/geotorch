@@ -2,6 +2,7 @@ from unittest import TestCase
 
 import torch
 
+from geotorch.exceptions import InverseError
 from geotorch.pssdlowrank import PSSDLowRank
 from geotorch.pssdfixedrank import PSSDFixedRank
 from geotorch.pssd import PSSD
@@ -49,3 +50,15 @@ class TestPSSDLowRank(TestCase):
         eigenvalues = torch.linalg.eigvalsh(sample)
         expected = torch.tensor([0.0, 0.25, 0.25], dtype=torch.float64)
         torch.testing.assert_close(eigenvalues, expected)
+
+    def test_callable_f_without_inverse(self):
+        for M in [
+            PSD(size=(3, 3), f=torch.exp),
+            PSSDFixedRank(size=(3, 3), rank=2, f=torch.exp),
+        ]:
+            X = M(torch.zeros(3, 3))
+            eigenvalues = torch.linalg.eigvalsh(X)
+            torch.testing.assert_close(eigenvalues[-M.rank :], torch.ones(M.rank))
+            # No inverse was given, so we cannot initialize the parametrization
+            with self.assertRaises(InverseError):
+                M.right_inverse(X)

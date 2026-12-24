@@ -39,7 +39,8 @@ class PSSDFixedRank(SymF):
         if f in PSSDFixedRank.fs.keys():
             return PSSDFixedRank.fs[f]
         elif callable(f):
-            return f, None
+            # SymF pairs a bare callable with no inverse
+            return f
         elif isinstance(f, tuple) and callable(f[0]) and callable(f[1]):
             return f
         else:
